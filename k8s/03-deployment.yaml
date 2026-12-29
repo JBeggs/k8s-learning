@@ -1,0 +1,79 @@
+# 03 — Deployment: desired state, 3 Pod replicas, probes, resources, rolling updates.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: k8s-learning-app
+  namespace: k8s-learning
+  labels:
+    app.kubernetes.io/name: k8s-learning-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: k8s-learning-app
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: k8s-learning-app
+    spec:
+      containers:
+        - name: app
+          # Build locally and load into kind/minikube — see README Lab 1.
+          image: k8s-learning-app:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            # Shown on the page — bump for rolling-update labs.
+            - name: APP_VERSION
+              value: "1.0.0"
+            # Downward API: inject Pod/Node metadata as environment variables.
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            # Pod-to-pod: Node front end calls the django-api Service (see k8s/08-django-service.yaml).
+            - name: API_BASE_URL
+              value: "http://django-api:8000"
+          envFrom:
+            - configMapRef:
+                name: k8s-learning-config
+            # Apply k8s/02-secret.yaml (from the example) before deploying.
+            - secretRef:
+                name: k8s-learning-secret
+                optional: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3

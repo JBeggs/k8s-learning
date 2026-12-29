@@ -1,0 +1,16 @@
+# Apply everything: kubectl apply -k k8s/
+# Secret is not included — create from 02-secret.example.yaml first (optional).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: k8s-learning
+resources:
+  - 00-namespace.yaml
+  - 01-configmap.yaml
+  - 03-deployment.yaml
+  - 07-django-deployment.yaml
+  - 08-django-service.yaml
+  - 04-service.yaml
+  - 05-ingress.yaml
+  - 06-hpa.yaml
+commonLabels:
+  app.kubernetes.io/managed-by: k8s-learning-starter

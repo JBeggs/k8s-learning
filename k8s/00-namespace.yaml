@@ -1,0 +1,8 @@
+# 00 — Create an isolated namespace for all learning resources.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: k8s-learning
+  labels:
+    app.kubernetes.io/name: k8s-learning-app
+    app.kubernetes.io/part-of: k8s-learning-starter

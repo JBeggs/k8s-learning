@@ -1,0 +1,17 @@
+# 08 — ClusterIP Service: stable DNS name django-api.k8s-learning.svc.cluster.local:8000
+# Other Pods reach this backend only via the Service (never by Pod IP).
+apiVersion: v1
+kind: Service
+metadata:
+  name: django-api
+  namespace: k8s-learning
+  labels:
+    app.kubernetes.io/name: django-api
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: django-api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

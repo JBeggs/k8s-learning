@@ -1,0 +1,27 @@
+# 06 — HorizontalPodAutoscaler: scale Pod count based on CPU (requires metrics-server).
+#
+# Install metrics-server on local clusters if HPA shows <unknown> metrics:
+#   minikube: often preinstalled
+#   kind: kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+#   (and patch for --kubelet-insecure-tls on kind if needed — see README)
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: k8s-learning-app
+  namespace: k8s-learning
+  labels:
+    app.kubernetes.io/name: k8s-learning-app
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: k8s-learning-app
+  minReplicas: 3
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50

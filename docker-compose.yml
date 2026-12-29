@@ -1,0 +1,23 @@
+# Quick local smoke test before Kubernetes (no cluster required).
+services:
+  api:
+    build: ./api
+    expose:
+      - "8000"
+    environment:
+      APP_VERSION: docker-compose-api-v1
+      API_MESSAGE: "Django API in Docker Compose — Node reaches this as http://api:8000"
+      LOG_LEVEL: info
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      APP_VERSION: docker-compose-v1
+      BANNER_MESSAGE: "Running under Docker Compose (not Kubernetes yet)"
+      ACCENT_COLOR: "#7c3aed"
+      LOG_LEVEL: info
+      DEMO_API_KEY: local-dev-not-a-real-secret
+      API_BASE_URL: http://api:8000
+    depends_on:
+      - api
