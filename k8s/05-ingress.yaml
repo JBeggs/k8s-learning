@@ -1,0 +1,28 @@
+# 05 — Ingress: HTTP routing from outside the cluster (needs an Ingress controller).
+#
+# Local hostnames (add to /etc/hosts pointing at your cluster IP):
+#   127.0.0.1 k8s-learning.local
+#
+# kind: install ingress-nginx and map ports 80/443 in your cluster config.
+# minikube: minikube addons enable ingress
+# Docker Desktop: enable Kubernetes + Ingress (or use port-forward — README).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: k8s-learning-app
+  namespace: k8s-learning
+  labels:
+    app.kubernetes.io/name: k8s-learning-app
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: k8s-learning.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: k8s-learning-app
+                port:
+                  number: 80

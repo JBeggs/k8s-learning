@@ -1,0 +1,15 @@
+# 01 — Non-sensitive configuration consumed via envFrom in the Deployment.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: k8s-learning-config
+  namespace: k8s-learning
+  labels:
+    app.kubernetes.io/name: k8s-learning-app
+data:
+  # Shown in the page header (change in Lab 6 and restart Pods to see updates).
+  BANNER_MESSAGE: "You are running on Kubernetes — refresh to see load balancing!"
+  ACCENT_COLOR: "#2563eb"
+  LOG_LEVEL: info
+  # Returned in Django GET /api/info (ConfigMap → env → JSON).
+  API_MESSAGE: "Django API is reachable over Service DNS from the Node front-end Pods!"

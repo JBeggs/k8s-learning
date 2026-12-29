@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>K8s Learning Lab</title>
+  <style>
+    :root { --accent: {{ACCENT_COLOR}}; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, var(--accent), #1e293b);
+      padding: 1.5rem 2rem;
+    }
+    header h1 { margin: 0 0 0.25rem; font-size: 1.5rem; }
+    header p { margin: 0; opacity: 0.95; }
+    main { max-width: 52rem; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 0.5rem;
+      padding: 1rem;
+    }
+    .card h2 {
+      margin: 0 0 0.5rem;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+    }
+    .card .value { font-size: 1.1rem; font-weight: 600; word-break: break-all; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 0.6rem 1rem;
+      border-radius: 0.375rem;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    button.secondary { background: #475569; }
+    button.danger { background: #dc2626; }
+    button:hover { filter: brightness(1.08); }
+    .hint { font-size: 0.85rem; color: #94a3b8; margin-top: 1rem; }
+    code { background: #334155; padding: 0.1rem 0.35rem; border-radius: 0.25rem; font-size: 0.85em; }
+    .backend-card { grid-column: 1 / -1; border-color: var(--accent); }
+    .error-text { color: #fca5a5; margin: 0.5rem 0 0; font-size: 0.9rem; }
+    .backend-meta { font-size: 0.85rem; color: #94a3b8; margin-top: 0.5rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Kubernetes learning lab</h1>
+    <p>{{BANNER_MESSAGE}}</p>
+  </header>
+  <main>
+    <p>Refresh this page a few times behind a Service with multiple Pods — you should see different <strong>Pod names</strong>.</p>
+    <div class="grid">
+      <div class="card"><h2>Pod</h2><div class="value">{{POD_NAME}}</div></div>
+      <div class="card"><h2>Node</h2><div class="value">{{NODE_NAME}}</div></div>
+      <div class="card"><h2>Namespace</h2><div class="value">{{NAMESPACE}}</div></div>
+      <div class="card"><h2>App version</h2><div class="value">{{APP_VERSION}}</div></div>
+      <div class="card"><h2>Requests (this Pod)</h2><div class="value">{{REQUEST_COUNT}}</div></div>
+      <div class="card"><h2>Uptime (seconds)</h2><div class="value">{{UPTIME_SEC}}</div></div>
+      <div class="card"><h2>Readiness</h2><div class="value">{{READY}}</div></div>
+      <div class="card"><h2>Secret</h2><div class="value">{{SECRET_STATUS}}</div></div>
+      <div class="card backend-card" id="backend-card">
+        <h2>Backend API call (pod-to-pod via Service DNS)</h2>
+        <div class="value" id="backend-summary">{{BACKEND_SUMMARY}}</div>
+        <p class="backend-meta">Target: <code id="api-base-url">{{API_BASE_URL}}</code></p>
+        <div class="grid" style="margin-top: 0.75rem;">
+          <div class="card"><h2>Django Pod</h2><div class="value" id="backend-pod">{{BACKEND_POD_NAME}}</div></div>
+          <div class="card"><h2>Django request count</h2><div class="value" id="backend-count">{{BACKEND_REQUEST_COUNT}}</div></div>
+          <div class="card"><h2>API message (ConfigMap)</h2><div class="value" id="backend-message">{{BACKEND_MESSAGE}}</div></div>
+        </div>
+        {{BACKEND_ERROR_BLOCK}}
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" id="call-backend">Call Django API again</button>
+      <button type="button" id="toggle-ready">Toggle readiness</button>
+      <button type="button" class="danger" id="crash">Crash this Pod</button>
+      <button type="button" class="secondary" onclick="location.reload()">Reload page</button>
+    </div>
+    <p class="hint">
+      Labs: use <code>kubectl get pods -n k8s-learning</code> while you click buttons.
+      Crash triggers exit code 1 so Kubernetes restarts the container (<code>RESTARTS</code> increments).
+      Toggle readiness makes <code>/readyz</code> return 503 so the Service stops sending traffic here.
+    </p>
+  </main>
+  <script>
+    function renderBackend(payload) {
+      const card = document.getElementById('backend-card');
+      let errEl = card.querySelector('.error-text');
+      if (payload.error) {
+        document.getElementById('backend-summary').textContent = 'Backend unreachable';
+        document.getElementById('backend-pod').textContent = '—';
+        document.getElementById('backend-count').textContent = '—';
+        document.getElementById('backend-message').textContent = '—';
+        if (!errEl) {
+          errEl = document.createElement('p');
+          errEl.className = 'error-text';
+          card.appendChild(errEl);
+        }
+        errEl.textContent = payload.error;
+      } else if (payload.data) {
+        document.getElementById('backend-summary').textContent = 'OK — answered by Django Pod';
+        document.getElementById('backend-pod').textContent = payload.data.pod_name;
+        document.getElementById('backend-count').textContent = String(payload.data.request_count);
+        document.getElementById('backend-message').textContent = payload.data.message;
+        if (errEl) errEl.remove();
+      }
+    }
+    document.getElementById('call-backend').addEventListener('click', async () => {
+      const r = await fetch('/api/backend-info');
+      const data = await r.json();
+      renderBackend(data);
+    });
+    document.getElementById('toggle-ready').addEventListener('click', async () => {
+      const r = await fetch('/api/toggle-ready', { method: 'POST' });
+      const data = await r.json();
+      alert('Readiness is now: ' + (data.ready ? 'READY' : 'NOT READY'));
+      location.reload();
+    });
+    document.getElementById('crash').addEventListener('click', async () => {
+      if (!confirm('Exit this process? Kubernetes should restart the Pod.')) return;
+      await fetch('/api/crash', { method: 'POST' });
+    });
+  </script>
+</body>
+</html>
